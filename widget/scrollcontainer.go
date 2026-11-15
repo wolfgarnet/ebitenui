@@ -322,6 +322,11 @@ func (s *ScrollContainer) ContentRect() img.Rectangle {
 	return s.content.GetWidget().Rect
 }
 
+// Content returns the widget being scrolled.
+func (s *ScrollContainer) Content() PreferredSizeLocateableWidget {
+	return s.content
+}
+
 func (s *ScrollContainer) clampScroll() {
 	if s.ScrollTop < 0 {
 		s.ScrollTop = 0
