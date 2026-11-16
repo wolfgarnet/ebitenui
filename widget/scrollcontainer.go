@@ -140,6 +140,19 @@ func (s *ScrollContainer) SetLocation(rect img.Rectangle) {
 	s.widget.Rect = rect
 }
 
+// RequestRelayout passes a relayout on to the content, as a Container passes one
+// to its children. Without it a relayout of the tree stopped here, and the
+// content was laid out again only when its rectangle changed. Content stretched
+// to the view's width keeps its rectangle while something inside it grows, so a
+// grid in it kept the column widths it was first laid out at: a cell given a
+// longer text stayed as narrow as the old text, and the text ran out of it.
+func (s *ScrollContainer) RequestRelayout() {
+	s.init.Do()
+	if r, ok := s.content.(Relayoutable); ok {
+		r.RequestRelayout()
+	}
+}
+
 func (s *ScrollContainer) PreferredSize() (int, int) {
 	s.init.Do()
 	if !s.validated {
