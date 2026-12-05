@@ -135,3 +135,46 @@ func newRowLayout(t *testing.T, opts ...RowLayoutOpt) Layouter {
 	l := NewRowLayout(opts...)
 	return l
 }
+
+// An empty first child keeps the spacing after it; an empty last child adds nothing.
+func TestRowLayout_PreferredSizeCountsAnEmptyFirstChild(t *testing.T) {
+	tests := []struct {
+		name       string
+		heights    []int
+		wantHeight int
+	}{
+		{"empty first", []int{0, 10, 20}, 4 + 0 + 7 + 10 + 7 + 20 + 6},
+		{"empty last", []int{10, 20, 0}, 4 + 10 + 7 + 20 + 6},
+		{"none empty", []int{10, 20}, 4 + 10 + 7 + 20 + 6},
+		{"all empty", []int{0, 0}, 4 + 6},
+	}
+	for _, test := range tests {
+		t.Run(test.name, func(t *testing.T) {
+			is := is.New(t)
+			l := newRowLayout(t,
+				RowLayoutOpts.Direction(DirectionVertical),
+				RowLayoutOpts.Padding(&Insets{Top: 4, Bottom: 6, Left: 1, Right: 2}),
+				RowLayoutOpts.Spacing(7))
+			var widgets []PreferredSizeLocateableWidget
+			for _, height := range test.heights {
+				width := 15
+				if height == 0 {
+					width = 0
+				}
+				widgets = append(widgets, newSimpleWidget(width, height, nil))
+			}
+
+			_, height := l.PreferredSize(widgets)
+			is.Equal(height, test.wantHeight)
+
+			// What Layout draws fits in the preferred size.
+			l.Layout(widgets, image.Rect(0, 0, 100, height))
+			for _, w := range widgets {
+				if w.GetWidget().Rect.Empty() {
+					continue
+				}
+				is.True(w.GetWidget().Rect.Max.Y <= height-6)
+			}
+		})
+	}
+}

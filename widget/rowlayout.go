@@ -88,13 +88,18 @@ func (o RowLayoutOptions) Spacing(s int) RowLayoutOpt {
 	}
 }
 
-// PreferredSize implements Layouter.
+// PreferredSize implements Layouter. It measures from the padding origin, since
+// Union ignores an empty first child and the spacing after it.
 func (r *RowLayout) PreferredSize(widgets []PreferredSizeLocateableWidget) (int, int) {
-	rect := image.Rectangle{}
+	origin := r.padding.Apply(image.Rectangle{}).Min
+	extent := image.Rectangle{}
 	r.layout(widgets, image.Rectangle{}, false, func(_ PreferredSizeLocateableWidget, wr image.Rectangle) {
-		rect = rect.Union(wr)
+		extent = extent.Union(wr)
 	})
-	return rect.Dx() + r.padding.Dx(), rect.Dy() + r.padding.Dy()
+	if extent.Empty() {
+		return r.padding.Dx(), r.padding.Dy()
+	}
+	return extent.Max.X - origin.X + r.padding.Dx(), extent.Max.Y - origin.Y + r.padding.Dy()
 }
 
 // Layout implements Layouter.
