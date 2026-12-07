@@ -290,6 +290,27 @@ func TestList_AddEntry_ResortsAndReusesButtons(t *testing.T) {
 	is.Equal(children[2], button4)
 }
 
+func TestList_EntryAt(t *testing.T) {
+	is := is.New(t)
+
+	list := newList(t,
+		ListOpts.Entries([]interface{}{"first", "second"}),
+		ListOpts.EntryLabelFunc(func(e interface{}) string {
+			result, _ := e.(string)
+			return result
+		}))
+	list.GetWidget().Rect = image.Rect(0, 0, 100, 40)
+	list.buttons[0].GetWidget().Rect = image.Rect(0, 0, 100, 20)
+	list.buttons[1].GetWidget().Rect = image.Rect(0, 20, 100, 40)
+
+	entry, ok := list.EntryAt(10, 25)
+	is.True(ok)
+	is.Equal(entry, "second")
+
+	_, ok = list.EntryAt(10, 50)
+	is.True(!ok) // outside the list
+}
+
 func newList(t *testing.T, opts ...ListOpt) *List {
 	t.Helper()
 

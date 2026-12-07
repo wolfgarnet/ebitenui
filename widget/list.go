@@ -820,6 +820,22 @@ func (l *List) Entries() []any {
 	return l.entries
 }
 
+// EntryAt returns the entry shown at a point on the screen, for a host to
+// act on a click the list doesn't handle, such as a right-click.
+func (l *List) EntryAt(x int, y int) (any, bool) {
+	l.init.Do()
+	p := img.Point{x, y}
+	if !p.In(l.GetWidget().Rect) {
+		return nil, false
+	}
+	for index, but := range l.buttons {
+		if index < len(l.entries) && p.In(but.GetWidget().Rect) {
+			return l.entries[index], true
+		}
+	}
+	return nil, false
+}
+
 // Return the currently selected entry in the list.
 func (l *List) SelectedEntry() any {
 	l.init.Do()
