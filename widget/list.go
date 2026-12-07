@@ -939,18 +939,31 @@ func (l *List) scrollVisible(w HasWidget) {
 		} else if wrect.Min.Y < vrect.Min.Y {
 			scrollTop = float64(wrect.Min.Y-crect.Min.Y) / float64(scrollHeight)
 		}
-		scrollLeft := l.scrollContainer.ScrollLeft
-		scrollWidth := crect.Dx() - vrect.Dx()
-		if wrect.Max.X > vrect.Max.X {
-			scrollLeft = float64(wrect.Max.X-vrect.Dx()-crect.Min.X) / float64(scrollWidth)
-		} else if wrect.Min.X < vrect.Min.X {
-			scrollLeft = float64(wrect.Min.X-crect.Min.X) / float64(scrollWidth)
-		}
+		scrollLeft := horizontalScroll(wrect, vrect, crect, l.scrollContainer.ScrollLeft)
 		l.setScrollTop(scrollClamp(scrollTop, l.scrollContainer.ScrollTop))
 		l.setScrollLeft(scrollClamp(scrollLeft, l.scrollContainer.ScrollLeft))
 	} else if wrect != vrect {
 		l.prevFocusIndex = l.focusIndex
 	}
+}
+
+// horizontalScroll is the ScrollLeft that brings an entry into view
+// sideways, or current when it is in view.
+func horizontalScroll(wrect img.Rectangle, vrect img.Rectangle, crect img.Rectangle, current float64) float64 {
+	scrollWidth := crect.Dx() - vrect.Dx()
+	switch {
+	case scrollWidth <= 0:
+		return 0
+	case wrect.Dx() >= vrect.Dx():
+		// Wider than the view: show its start. Fitting either end would
+		// push the other out, and it would swing between them.
+		return float64(wrect.Min.X-crect.Min.X) / float64(scrollWidth)
+	case wrect.Max.X > vrect.Max.X:
+		return float64(wrect.Max.X-vrect.Dx()-crect.Min.X) / float64(scrollWidth)
+	case wrect.Min.X < vrect.Min.X:
+		return float64(wrect.Min.X-crect.Min.X) / float64(scrollWidth)
+	}
+	return current
 }
 
 func scrollClamp(targetScroll, currentScroll float64) float64 {

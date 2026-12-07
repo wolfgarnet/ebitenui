@@ -1,6 +1,7 @@
 package widget
 
 import (
+	"image"
 	"image/color"
 	"strconv"
 	"testing"
@@ -325,4 +326,24 @@ func newList(t *testing.T, opts ...ListOpt) *List {
 
 func listEntryButtons(l *List) []*Button {
 	return l.buttons
+}
+
+func TestList_HorizontalScroll(t *testing.T) {
+	is := is.New(t)
+	view := image.Rect(0, 0, 100, 20)
+	content := image.Rect(0, 0, 300, 200)
+
+	// An entry wider than the view shows its start, and stays there: before,
+	// it was moved to fit one end, then the other, every tick.
+	wide := image.Rect(0, 40, 300, 60)
+	is.Equal(horizontalScroll(wide, view, content, 0), 0.0)
+	scrolled := view.Add(image.Pt(150, 0))
+	is.Equal(horizontalScroll(wide, scrolled, content, 0.75), 0.0)
+
+	// One that fits is scrolled until its end is in view.
+	narrow := image.Rect(150, 40, 250, 60)
+	is.Equal(horizontalScroll(narrow, view, content, 0), 0.75)
+
+	// Content no wider than the view never scrolls.
+	is.Equal(horizontalScroll(narrow, view, image.Rect(0, 0, 100, 200), 0.5), 0.0)
 }
