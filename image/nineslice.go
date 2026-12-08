@@ -19,6 +19,38 @@ type NineSlice struct {
 
 	init  sync.Once
 	tiles [9]*ebiten.Image
+
+	// colors, set for a nine-slice made from colors, are its tiles' colors,
+	// read each time it is drawn, so a color whose value changes, as one
+	// read from a theme can, shows at once. Such a nine-slice has no image.
+	colors *[9]color.Color
+}
+
+// colorNineSlice is a nine-slice of colors: border on its edges and
+// corners, body in the middle.
+func colorNineSlice(widths [3]int, heights [3]int, body color.Color, border color.Color) *NineSlice {
+	var colors [9]color.Color
+	for index := range colors {
+		colors[index] = border
+	}
+	colors[1*3+1] = body
+	return &NineSlice{widths: widths, heights: heights, colors: &colors}
+}
+
+var (
+	whiteOnce  sync.Once
+	whitePixel *ebiten.Image
+)
+
+// white is a white pixel, tinted to draw a color: cut from the middle of a
+// larger image, so filtering never reaches past its edge.
+func white() *ebiten.Image {
+	whiteOnce.Do(func() {
+		source := ebiten.NewImage(3, 3)
+		source.Fill(color.White)
+		whitePixel = source.SubImage(image.Rect(1, 1, 2, 2)).(*ebiten.Image)
+	})
+	return whitePixel
 }
 
 type borders struct {
@@ -93,11 +125,7 @@ func NewNineSliceColor(c color.Color) *NineSlice {
 			transparent: true,
 		}
 	} else {
-		n = &NineSlice{
-			image:   NewImageColor(c),
-			widths:  [3]int{0, 1, 0},
-			heights: [3]int{0, 1, 0},
-		}
+		n = colorNineSlice([3]int{0, 1, 0}, [3]int{0, 1, 0}, c, c)
 	}
 	colorNineSlices[c] = n
 	return n
@@ -106,15 +134,7 @@ func NewNineSliceColor(c color.Color) *NineSlice {
 // NewBorderedNineSliceColor constructs a new NineSlice that when drawn fills with color c and has a border with
 // the specified color and width.
 func NewBorderedNineSliceColor(bodyColor color.Color, borderColor color.Color, borderWidth int) *NineSlice {
-	i := ebiten.NewImage(borderWidth*2+1, borderWidth*2+1)
-	i.Fill(borderColor)
-	i.Set(borderWidth, borderWidth, bodyColor)
-
-	return &NineSlice{
-		image:   i,
-		widths:  [3]int{borderWidth, 1, borderWidth},
-		heights: [3]int{borderWidth, 1, borderWidth},
-	}
+	return colorNineSlice([3]int{borderWidth, 1, borderWidth}, [3]int{borderWidth, 1, borderWidth}, bodyColor, borderColor)
 }
 
 // NewBorderedNineSliceColor constructs a new NineSlice that when drawn fills with the provided image and has a border with
@@ -140,15 +160,7 @@ func NewBorderedNineSliceImage(img *ebiten.Image, borderColor color.Color, borde
 // NewAdvancedNineSliceColor constructs a new NineSlice that when drawn fills with color c and
 // has a border defined by the borders struct.
 func NewAdvancedNineSliceColor(bodyColor color.Color, border borders) *NineSlice {
-	i := ebiten.NewImage(border.borderLeft+border.borderRight+1, border.borderTop+border.borderBottom*2+1)
-	i.Fill(border.borderColor)
-	i.Set(border.borderLeft, border.borderTop, bodyColor)
-
-	return &NineSlice{
-		image:   i,
-		widths:  [3]int{border.borderLeft, 1, border.borderRight},
-		heights: [3]int{border.borderTop, 1, border.borderBottom},
-	}
+	return colorNineSlice([3]int{border.borderLeft, 1, border.borderRight}, [3]int{border.borderTop, 1, border.borderBottom}, bodyColor, border.borderColor)
 }
 
 // NewAdvancedNineSliceImage constructs a new NineSlice that when drawn fills with the provided image and
@@ -190,7 +202,42 @@ func (n *NineSlice) Draw(screen *ebiten.Image, width int, height int, optsFunc D
 		return
 	}
 
+	if n.colors != nil {
+		n.drawColors(screen, width, height, optsFunc)
+		return
+	}
 	n.drawTiles(screen, width, height, optsFunc)
+}
+
+// drawColors draws a nine-slice of colors: each tile a white pixel scaled
+// to the tile and tinted with its color as it is now.
+func (n *NineSlice) drawColors(screen *ebiten.Image, width int, height int, optsFunc DrawImageOptionsFunc) {
+	ty := 0
+	for r, sh := range n.heights {
+		th := sh
+		if r == 1 {
+			th = height - n.heights[0] - n.heights[2]
+		}
+		tx := 0
+		for c, sw := range n.widths {
+			tw := sw
+			if c == 1 {
+				tw = width - n.widths[0] - n.widths[2]
+			}
+			if sw > 0 && sh > 0 && tw > 0 && th > 0 {
+				opts := ebiten.DrawImageOptions{Filter: ebiten.FilterNearest}
+				opts.GeoM.Scale(float64(tw), float64(th))
+				opts.GeoM.Translate(float64(tx), float64(ty))
+				if optsFunc != nil {
+					optsFunc(&opts)
+				}
+				opts.ColorScale.ScaleWithColor(n.colors[r*3+c])
+				screen.DrawImage(white(), &opts)
+			}
+			tx += tw
+		}
+		ty += th
+	}
 }
 
 func (n *NineSlice) drawTiles(screen *ebiten.Image, width int, height int, optsFunc DrawImageOptionsFunc) {
