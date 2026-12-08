@@ -368,3 +368,14 @@ func TestList_HorizontalScroll(t *testing.T) {
 	// Content no wider than the view never scrolls.
 	is.Equal(horizontalScroll(narrow, view, image.Rect(0, 0, 100, 200), 0.5), 0.0)
 }
+
+func TestList_EntryShown(t *testing.T) {
+	is := is.New(t)
+
+	view := image.Rect(0, 0, 100, 200)
+	is.True(entryShown(image.Rect(0, 10, 100, 30), view, 0, 0))    // inside
+	is.True(entryShown(image.Rect(0, 10, 300, 30), view, 0, 0))    // wider than the view, at its start
+	is.True(!entryShown(image.Rect(0, 10, 300, 30), view, 0, 0.5)) // wider, scrolled away from its start
+	is.True(!entryShown(image.Rect(0, 190, 100, 210), view, 0, 0)) // past the bottom
+	is.True(!entryShown(image.Rect(0, -10, 100, 10), view, 0, 0))  // above the top
+}

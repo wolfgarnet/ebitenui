@@ -946,8 +946,9 @@ func (l *List) setScrollLeft(left float64) {
 func (l *List) scrollVisible(w HasWidget) {
 	vrect := l.scrollContainer.ViewRect()
 	wrect := w.GetWidget().Rect
-	if !wrect.In(vrect) {
-		crect := l.scrollContainer.ContentRect()
+	crect := l.scrollContainer.ContentRect()
+	scrollLeft := horizontalScroll(wrect, vrect, crect, l.scrollContainer.ScrollLeft)
+	if !entryShown(wrect, vrect, scrollLeft, l.scrollContainer.ScrollLeft) {
 		scrollTop := l.scrollContainer.ScrollTop
 		scrollHeight := crect.Dy() - vrect.Dy()
 		if wrect.Max.Y > vrect.Max.Y {
@@ -955,12 +956,20 @@ func (l *List) scrollVisible(w HasWidget) {
 		} else if wrect.Min.Y < vrect.Min.Y {
 			scrollTop = float64(wrect.Min.Y-crect.Min.Y) / float64(scrollHeight)
 		}
-		scrollLeft := horizontalScroll(wrect, vrect, crect, l.scrollContainer.ScrollLeft)
 		l.setScrollTop(scrollClamp(scrollTop, l.scrollContainer.ScrollTop))
 		l.setScrollLeft(scrollClamp(scrollLeft, l.scrollContainer.ScrollLeft))
 	} else if wrect != vrect {
 		l.prevFocusIndex = l.focusIndex
 	}
+}
+
+// entryShown says an entry is as far in view as it gets: its rows inside
+// the view, and scrolled sideways to where horizontalScroll puts it. An
+// entry wider than the view never fits inside it; asking that it did kept
+// the list scrolling back to the entry every frame, so it could not be
+// scrolled away from it.
+func entryShown(wrect img.Rectangle, vrect img.Rectangle, targetLeft float64, currentLeft float64) bool {
+	return wrect.Min.Y >= vrect.Min.Y && wrect.Max.Y <= vrect.Max.Y && math.Abs(targetLeft-currentLeft) < 1e-9
 }
 
 // horizontalScroll is the ScrollLeft that brings an entry into view
