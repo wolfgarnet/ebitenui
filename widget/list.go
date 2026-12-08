@@ -51,7 +51,9 @@ type List struct {
 
 	entries        []any
 	entryLabelFunc ListEntryLabelFunc
-	entrySortFunc  ListEntrySortFunc
+	// entryProcessBBCode lets an entry's label colour parts of itself.
+	entryProcessBBCode bool
+	entrySortFunc      ListEntrySortFunc
 
 	init            *MultiOnce
 	container       *Container
@@ -346,6 +348,14 @@ func (o ListOptions) Entries(e []any) ListOpt {
 func (o ListOptions) EntryLabelFunc(f ListEntryLabelFunc) ListOpt {
 	return func(l *List) {
 		l.entryLabelFunc = f
+	}
+}
+
+// EntryProcessBBCode lets entry labels colour parts of themselves with
+// [color=#rrggbb] tags, as Text does; the rest takes the entry's colour.
+func (o ListOptions) EntryProcessBBCode(enabled bool) ListOpt {
+	return func(l *List) {
+		l.entryProcessBBCode = enabled
 	}
 }
 
@@ -915,6 +925,7 @@ func (l *List) createEntry(entry any) *Button {
 		ButtonOpts.Text(l.entryLabelFunc(entry), l.computedParams.EntryFace, l.computedParams.entryUnselectedTextColor),
 		ButtonOpts.TextPadding(l.computedParams.EntryTextPadding),
 		ButtonOpts.TextPosition(*l.computedParams.EntryTextHorizontalPosition, *l.computedParams.EntryTextVerticalPosition),
+		ButtonOpts.TextProcessBBCode(l.entryProcessBBCode),
 	)
 	events := but.ClickedEvent
 	if *l.computedParams.SelectPressed {
