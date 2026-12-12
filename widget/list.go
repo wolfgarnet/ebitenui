@@ -481,6 +481,16 @@ func (l *List) Render(screen *ebiten.Image) {
 	}
 
 	l.container.Render(screen)
+
+	// The scroll container goes back to the start once the entries fit;
+	// the sliders follow, or the next scroll would carry on from where
+	// they were.
+	if l.vSlider != nil && l.scrollContainer.ScrollTop == 0 {
+		l.vSlider.Current = 0
+	}
+	if l.hSlider != nil && l.scrollContainer.ScrollLeft == 0 {
+		l.hSlider.Current = 0
+	}
 }
 
 func (l *List) Update(updObj *UpdateObject) {

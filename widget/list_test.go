@@ -311,6 +311,24 @@ func TestList_EntryAt(t *testing.T) {
 	is.True(!ok) // outside the list
 }
 
+func TestList_SliderFollowsWhenTheEntriesFit(t *testing.T) {
+	is := is.New(t)
+
+	list := newList(t,
+		ListOpts.Entries([]interface{}{"first", "second"}),
+		ListOpts.EntryLabelFunc(func(e interface{}) string {
+			result, _ := e.(string)
+			return result
+		}))
+	list.SetLocation(image.Rect(0, 0, 100, 400))
+	list.setScrollTop(1) // scrolled to the end while there were more
+
+	render(list, t)
+
+	is.Equal(list.scrollContainer.ScrollTop, 0.0)
+	is.Equal(list.vSlider.Current, 0)
+}
+
 func newList(t *testing.T, opts ...ListOpt) *List {
 	t.Helper()
 

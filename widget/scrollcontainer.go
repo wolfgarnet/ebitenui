@@ -303,6 +303,15 @@ func (s *ScrollContainer) renderContent(screen *ebiten.Image) {
 		rect = rect.Add(s.widget.Rect.Min)
 		rect = rect.Add(img.Point{s.padding.Left, s.padding.Top})
 
+		// Content that fits the view has nothing to scroll: a scroll kept
+		// from when it was larger would push it into the view, leaving a
+		// gap before it.
+		if cw <= vrect.Dx() {
+			s.ScrollLeft = 0
+		}
+		if ch <= vrect.Dy() {
+			s.ScrollTop = 0
+		}
 		rect = rect.Sub(img.Point{int(math.Round(float64(cw-vrect.Dx()) * s.ScrollLeft)), int(math.Round(float64(ch-vrect.Dy()) * s.ScrollTop))})
 
 		if rect != s.content.GetWidget().Rect {
