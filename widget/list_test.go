@@ -1,6 +1,8 @@
 package widget
 
 import (
+	"fmt"
+	"github.com/hajimehoshi/ebiten/v2"
 	"image"
 	"image/color"
 	"strconv"
@@ -327,6 +329,40 @@ func TestList_SliderFollowsWhenTheEntriesFit(t *testing.T) {
 
 	is.Equal(list.scrollContainer.ScrollTop, 0.0)
 	is.Equal(list.vSlider.Current, 0)
+}
+
+func TestList_ScrollsFromTheStart(t *testing.T) {
+	is := is.New(t)
+
+	entries := make([]interface{}, 100)
+	for index := range entries {
+		entries[index] = fmt.Sprintf("entry %d", index)
+	}
+	list := newList(t,
+		ListOpts.Entries(entries),
+		ListOpts.EntryLabelFunc(func(e interface{}) string {
+			result, _ := e.(string)
+			return result
+		}))
+	list.SetLocation(image.Rect(0, 0, 100, 100))
+	render(list, t)
+	// Focus settled, as a window's input would leave it: the list then
+	// stops bringing the focused entry back into view.
+	list.prevFocusIndex = list.focusIndex
+	screen := ebiten.NewImage(1, 1)
+
+	// The wheel moves the slider at the end of an update; the window draws
+	// before the next update, where the slider tells the scroll of it.
+	list.scrollContainer.GetWidget().ScrolledEvent.Fire(&WidgetScrolledEventArgs{Y: -3})
+	event.ExecuteDeferred()
+	moved := list.vSlider.Current
+	list.Render(screen)
+	list.Update(&UpdateObject{})
+	event.ExecuteDeferred()
+	list.Render(screen)
+
+	is.Equal(list.vSlider.Current, moved)
+	is.True(list.scrollContainer.ScrollTop > 0)
 }
 
 func newList(t *testing.T, opts ...ListOpt) *List {

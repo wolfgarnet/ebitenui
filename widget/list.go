@@ -485,10 +485,14 @@ func (l *List) Render(screen *ebiten.Image) {
 	// The scroll container goes back to the start once the entries fit;
 	// the sliders follow, or the next scroll would carry on from where
 	// they were.
-	if l.vSlider != nil && l.scrollContainer.ScrollTop == 0 {
+	// Only content that fits: a scroll from the start reads 0 here until
+	// the slider's change event has run, and must not be undone.
+	contentWidth, contentHeight := l.scrollContainer.Content().PreferredSize()
+	view := l.scrollContainer.ViewRect()
+	if l.vSlider != nil && contentHeight <= view.Dy() {
 		l.vSlider.Current = 0
 	}
-	if l.hSlider != nil && l.scrollContainer.ScrollLeft == 0 {
+	if l.hSlider != nil && contentWidth <= view.Dx() {
 		l.hSlider.Current = 0
 	}
 }
