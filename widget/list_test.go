@@ -99,6 +99,36 @@ func TestList_SetSelectedEntry(t *testing.T) {
 	is.Equal(numEvents, 1)
 }
 
+func TestList_Validate_KeepsSelectionQuietly(t *testing.T) {
+	is := is.New(t)
+
+	entries := []interface{}{"first", "second", "third"}
+	numEvents := 0
+
+	list := newList(t,
+		ListOpts.Entries(entries),
+
+		ListOpts.EntryLabelFunc(func(e interface{}) string {
+			result, _ := e.(string)
+			return result
+		}),
+
+		ListOpts.EntrySelectedHandler(func(_ *ListEntrySelectedEventArgs) {
+			numEvents++
+		}))
+
+	list.SetSelectedEntry(entries[1])
+	event.ExecuteDeferred()
+	is.Equal(numEvents, 1)
+
+	// Built again, as when added back to a tree: still selected, and
+	// not selected anew.
+	list.Validate()
+	event.ExecuteDeferred()
+	is.Equal(numEvents, 1)
+	is.Equal(list.SelectedEntry(), entries[1])
+}
+
 func TestList_UpdateEntry(t *testing.T) {
 	is := is.New(t)
 

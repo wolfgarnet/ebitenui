@@ -733,10 +733,13 @@ func (l *List) initWidget() {
 		l.container.AddChild(l.hSlider)
 	}
 
+	// Built again, as when added back to a tree, the entry is still the
+	// one selected: show it so without saying it was selected anew.
 	if l.selectedEntry != nil {
-		se := l.selectedEntry
-		l.selectedEntry = nil
-		l.SetSelectedEntry(se)
+		l.resetFocusIndex()
+		for i := range l.buttons {
+			l.setEntryButtonStyle(l.buttons[i], l.entries[i] == l.selectedEntry)
+		}
 	}
 }
 
