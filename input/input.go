@@ -57,6 +57,8 @@ var windowSize image.Point
 //
 //	CURSOR_EWRESIZE  : "Cursor_EWResize"
 //	CURSOR_NSRESIZE  : "Cursor_NSResize"
+//	CURSOR_NESWRESIZE: "Cursor_NESWResize"
+//	CURSOR_NWSERESIZE: "Cursor_NWSEResize"
 //	CURSOR_DEFAULT   : "Cursor_Default"
 //	CURSOR_POINTER   : "Cursor_Pointer"
 //	CURSOR_TEXT      : "Cursor_Text"
@@ -69,13 +71,17 @@ func SetCursorUpdater(cursorUpdater CursorUpdater) {
 }
 
 const (
-	CURSOR_DEFAULT   = "Cursor_Default"
-	CURSOR_EWRESIZE  = "Cursor_EWResize"
-	CURSOR_NSRESIZE  = "Cursor_NSResize"
-	CURSOR_POINTER   = "Cursor_Pointer"
-	CURSOR_TEXT      = "Cursor_Text"
-	CURSOR_CROSSHAIR = "Cursor_Crosshair"
-	CURSOR_NONE      = "Cursor_None"
+	CURSOR_DEFAULT  = "Cursor_Default"
+	CURSOR_EWRESIZE = "Cursor_EWResize"
+	CURSOR_NSRESIZE = "Cursor_NSResize"
+	// The diagonals, as for a corner dragged: up-right to down-left, and
+	// up-left to down-right.
+	CURSOR_NESWRESIZE = "Cursor_NESWResize"
+	CURSOR_NWSERESIZE = "Cursor_NWSEResize"
+	CURSOR_POINTER    = "Cursor_Pointer"
+	CURSOR_TEXT       = "Cursor_Text"
+	CURSOR_CROSSHAIR  = "Cursor_Crosshair"
+	CURSOR_NONE       = "Cursor_None"
 )
 
 var currentCursor string = CURSOR_DEFAULT
@@ -240,6 +246,10 @@ func AfterDraw(screen *ebiten.Image) {
 				ebiten.SetCursorShape(ebiten.CursorShapeEWResize)
 			case CURSOR_NSRESIZE:
 				ebiten.SetCursorShape(ebiten.CursorShapeNSResize)
+			case CURSOR_NESWRESIZE:
+				ebiten.SetCursorShape(ebiten.CursorShapeNESWResize)
+			case CURSOR_NWSERESIZE:
+				ebiten.SetCursorShape(ebiten.CursorShapeNWSEResize)
 			case CURSOR_TEXT:
 				ebiten.SetCursorShape(ebiten.CursorShapeText)
 			case CURSOR_CROSSHAIR:
